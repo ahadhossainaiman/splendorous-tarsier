@@ -1,0 +1,404 @@
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ArrowRight, ChevronLeft, ChevronRight, MapPin, Pause, Play, X } from 'lucide-react';
+import { PROJECT_CATEGORIES, PROJECTS } from '../data/siteData';
+import { FallbackImage } from './FallbackImage';
+
+const ROW_1_PROJECTS = PROJECTS.filter((p) => p.row === 1);
+const ROW_2_PROJECTS = PROJECTS.filter((p) => p.row === 2);
+const ROW_3_PROJECTS = PROJECTS.filter((p) => p.row === 3);
+
+function MarqueeRow({ items, trackClass, onSelectProject }) {
+  const repeated = [...items, ...items, ...items, ...items];
+
+  return (
+    <div className="w-full overflow-x-auto sm:overflow-hidden no-scrollbar">
+      <div className={`${trackClass} gap-4 sm:gap-5 px-2`}>
+        {repeated.map((project, idx) => (
+          <button
+            key={`${project.id}-${idx}`}
+            type="button"
+            onClick={() => onSelectProject(project)}
+            className="group relative w-[280px] sm:w-[340px] lg:w-[400px] h-[200px] sm:h-[230px] lg:h-[250px] shrink-0 overflow-hidden bg-[#101010] border border-white/[0.14] hover:border-[#FF6A00] text-left transition-colors duration-300 cursor-pointer focus-visible:outline-[#FF6A00]"
+          >
+            <FallbackImage
+              src={project.image}
+              alt={project.alt}
+              loading="lazy"
+              fallbackLabel={project.title}
+              className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent group-hover:via-black/20 transition-opacity duration-300"
+            />
+            <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 transition-transform duration-300 group-hover:-translate-y-1">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#FF6A00]">
+                {project.category} · Sample
+              </p>
+              <h3 className="font-display font-bold uppercase tracking-[0.04em] text-base sm:text-lg text-white mt-0.5 leading-snug">
+                {project.title}
+              </h3>
+            </div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function ProjectsSection() {
+  const shouldReduceMotion = useReducedMotion();
+  const [selectedProject, setSelectedProject] = useState(null);
+  const [isArchiveOpen, setIsArchiveOpen] = useState(false);
+  const [activeCategory, setActiveCategory] = useState('All');
+  const [isPaused, setIsPaused] = useState(false);
+
+  const isModalOpen = selectedProject !== null || isArchiveOpen;
+
+  useEffect(() => {
+    if (!isModalOpen) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        if (selectedProject) {
+          setSelectedProject(null);
+        } else if (isArchiveOpen) {
+          setIsArchiveOpen(false);
+        }
+      } else if (selectedProject && e.key === 'ArrowRight') {
+        const idx = PROJECTS.findIndex((p) => p.id === selectedProject.id);
+        setSelectedProject(PROJECTS[(idx + 1) % PROJECTS.length]);
+      } else if (selectedProject && e.key === 'ArrowLeft') {
+        const idx = PROJECTS.findIndex((p) => p.id === selectedProject.id);
+        setSelectedProject(PROJECTS[(idx - 1 + PROJECTS.length) % PROJECTS.length]);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isModalOpen, selectedProject, isArchiveOpen]);
+
+  const stepProject = (delta) => {
+    if (!selectedProject) return;
+    const idx = (PROJECTS.findIndex((p) => p.id === selectedProject.id) + delta + PROJECTS.length) % PROJECTS.length;
+    setSelectedProject(PROJECTS[idx]);
+  };
+
+  const filteredProjects =
+    activeCategory === 'All'
+      ? PROJECTS
+      : PROJECTS.filter((project) => project.category === activeCategory);
+
+  return (
+    <section
+      id="projects"
+      className="relative w-full bg-[#171717] py-24 lg:py-32 border-b border-white/[0.16] overflow-hidden"
+    >
+      <div className="max-w-[1680px] mx-auto px-4 sm:px-5 lg:px-6 mb-12 lg:mb-14 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <motion.div
+          initial={!shouldReduceMotion && { opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+        >
+          <p className="text-[11px] sm:text-xs font-semibold tracking-[0.22em] uppercase text-[#FF6A00] mb-3 flex items-center gap-3">
+            <span aria-hidden="true" className="inline-block w-6 h-[2px] bg-[#FF6A00]" />
+            OUR WORK
+          </p>
+          <h2 className="font-display font-bold uppercase tracking-tight leading-[1.0] text-[42px] sm:text-[54px] lg:text-[62px] text-white text-balance">
+            BUILT WITH <span className="text-[#FF6A00]">PURPOSE.</span>
+            <br />
+            BUILT TO LAST.
+          </h2>
+        </motion.div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+          <p className="text-xs sm:text-sm text-[#D5D5D5]">
+            Sample showcase gallery · Hover to pause · Select any build for specs
+          </p>
+          <button
+            type="button"
+            onClick={() => setIsPaused((prev) => !prev)}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 border border-white/20 bg-[#101010] hover:border-[#FF6A00] text-xs font-semibold tracking-[0.12em] uppercase text-white whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+          >
+            {isPaused ? (
+              <>
+                <Play className="w-3.5 h-3.5 text-[#FF6A00]" aria-hidden="true" />
+                <span>Resume Rows</span>
+              </>
+            ) : (
+              <>
+                <Pause className="w-3.5 h-3.5 text-[#FF6A00]" aria-hidden="true" />
+                <span>Pause Rows</span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+
+      <div
+        className={`projects-marquee-zone w-full space-y-4 sm:space-y-5 touch-pan-y ${
+          isPaused || isModalOpen ? 'is-paused' : ''
+        }`}
+      >
+        <MarqueeRow
+          items={ROW_1_PROJECTS}
+          trackClass="marquee-track-ltr"
+          onSelectProject={setSelectedProject}
+        />
+        <MarqueeRow
+          items={ROW_2_PROJECTS}
+          trackClass="marquee-track-rtl"
+          onSelectProject={setSelectedProject}
+        />
+        <MarqueeRow
+          items={ROW_3_PROJECTS}
+          trackClass="marquee-track-ltr-slow"
+          onSelectProject={setSelectedProject}
+        />
+      </div>
+
+      <div className="max-w-[1680px] mx-auto px-4 sm:px-5 lg:px-6 mt-12 lg:mt-14 flex justify-center">
+        <button
+          type="button"
+          onClick={() => setIsArchiveOpen(true)}
+          className="inline-flex items-center justify-center gap-3 px-8 py-4 bg-[#FF6A00] hover:bg-[#FF8126] text-white font-display text-sm sm:text-[15px] font-semibold tracking-[0.12em] uppercase whitespace-nowrap shrink-0 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
+        >
+          <span>EXPLORE ALL PROJECTS</span>
+          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+        </button>
+      </div>
+
+      <AnimatePresence>
+        {selectedProject && (
+          <motion.div
+            key="project-detail-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            onClick={() => setSelectedProject(null)}
+            className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="project-modal-title"
+          >
+            <motion.div
+              key={selectedProject.id}
+              initial={!shouldReduceMotion && { opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-4xl bg-[#171717] border border-white/20 shadow-2xl overflow-hidden my-auto"
+            >
+              <div className="flex items-center justify-between px-5 sm:px-7 py-4 bg-[#101010] border-b border-white/[0.14]">
+                <div className="flex items-center gap-2 text-xs font-medium text-[#D5D5D5]">
+                  <span className="text-[#FF6A00] font-semibold uppercase tracking-wider">
+                    {selectedProject.category}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>Sample Project Showcase</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedProject(null)}
+                  aria-label="Close project details"
+                  className="inline-flex items-center justify-center w-10 h-10 border border-white/20 bg-[#171717] hover:border-[#FF6A00] hover:text-[#FF6A00] text-white transition-colors cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                <div className="md:col-span-7 relative h-[240px] sm:h-[320px] md:h-auto min-h-[300px] bg-[#101010]">
+                  <FallbackImage
+                    src={selectedProject.image}
+                    alt={selectedProject.alt}
+                    loading="eager"
+                    fallbackLabel={selectedProject.title}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+
+                <div className="md:col-span-5 p-6 sm:p-8 flex flex-col justify-between">
+                  <div>
+                    <h3
+                      id="project-modal-title"
+                      className="font-display font-bold uppercase tracking-wide text-2xl sm:text-3xl text-white leading-tight"
+                    >
+                      {selectedProject.title}
+                    </h3>
+                    <p className="mt-2 flex items-center gap-2 text-xs text-[#929292]">
+                      <MapPin className="w-3.5 h-3.5 text-[#FF6A00]" aria-hidden="true" />
+                      <span>{selectedProject.location}</span>
+                    </p>
+                    <p className="mt-4 text-sm leading-relaxed text-[#D5D5D5]">
+                      {selectedProject.description}
+                    </p>
+
+                    <dl className="mt-6 pt-5 border-t border-white/[0.14] space-y-3 text-xs">
+                      <div>
+                        <dt className="uppercase tracking-widest text-[#929292]">
+                          Sample Footprint
+                        </dt>
+                        <dd className="mt-0.5 font-medium text-white tabular-nums">
+                          {selectedProject.dimensions}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="uppercase tracking-widest text-[#929292]">
+                          Structural System
+                        </dt>
+                        <dd className="mt-0.5 font-medium text-white">{selectedProject.framing}</dd>
+                      </div>
+                      <div>
+                        <dt className="uppercase tracking-widest text-[#929292]">
+                          Exterior Finish
+                        </dt>
+                        <dd className="mt-0.5 font-medium text-white">{selectedProject.finish}</dd>
+                      </div>
+                    </dl>
+                  </div>
+
+                  <div className="mt-8 pt-4 border-t border-white/[0.14] flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => stepProject(-1)}
+                        aria-label="Previous project"
+                        className="inline-flex items-center justify-center w-10 h-10 border border-white/20 hover:border-[#FF6A00] text-white hover:text-[#FF6A00] transition-colors cursor-pointer"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => stepProject(1)}
+                        aria-label="Next project"
+                        className="inline-flex items-center justify-center w-10 h-10 border border-white/20 hover:border-[#FF6A00] text-white hover:text-[#FF6A00] transition-colors cursor-pointer"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <a
+                      href="#contact"
+                      onClick={() => setSelectedProject(null)}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#FF6A00] hover:bg-[#FF8126] text-white font-display text-xs font-semibold tracking-[0.12em] uppercase whitespace-nowrap transition-colors"
+                    >
+                      <span>Request Similar Build</span>
+                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {isArchiveOpen && !selectedProject && (
+          <motion.div
+            key="archive-modal-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            onClick={() => setIsArchiveOpen(false)}
+            className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="archive-modal-title"
+          >
+            <motion.div
+              initial={!shouldReduceMotion && { opacity: 0, scale: 0.97, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 8 }}
+              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-6xl max-h-[88vh] flex flex-col bg-[#171717] border border-white/20 shadow-2xl overflow-hidden"
+            >
+              <div className="flex items-center justify-between px-6 py-5 bg-[#101010] border-b border-white/[0.14]">
+                <div>
+                  <p className="text-[11px] font-semibold tracking-[0.2em] uppercase text-[#FF6A00]">
+                    SAMPLE PROJECT ARCHIVE
+                  </p>
+                  <h3
+                    id="archive-modal-title"
+                    className="font-display font-bold uppercase text-2xl text-white mt-0.5"
+                  >
+                    ALL SHOWCASE CONCEPTS
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsArchiveOpen(false)}
+                  aria-label="Close project archive"
+                  className="inline-flex items-center justify-center w-10 h-10 border border-white/20 bg-[#171717] hover:border-[#FF6A00] hover:text-[#FF6A00] text-white transition-colors cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="px-6 py-3.5 bg-[#141414] border-b border-white/[0.1] flex items-center gap-2 overflow-x-auto">
+                {PROJECT_CATEGORIES.map((category) => (
+                  <button
+                    key={category}
+                    type="button"
+                    onClick={() => setActiveCategory(category)}
+                    className={`px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                      activeCategory === category
+                        ? 'bg-[#FF6A00] text-white'
+                        : 'bg-[#242424] text-[#D5D5D5] hover:text-white'
+                    }`}
+                  >
+                    {category}
+                  </button>
+                ))}
+              </div>
+
+              <div className="p-6 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {filteredProjects.map((project) => (
+                  <button
+                    key={project.id}
+                    type="button"
+                    onClick={() => setSelectedProject(project)}
+                    className="group relative h-[220px] overflow-hidden bg-[#101010] border border-white/[0.14] hover:border-[#FF6A00] text-left transition-colors cursor-pointer"
+                  >
+                    <FallbackImage
+                      src={project.image}
+                      alt={project.alt}
+                      loading="lazy"
+                      fallbackLabel={project.title}
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent"
+                    />
+                    <div className="absolute inset-x-0 bottom-0 p-4">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#FF6A00]">
+                        {project.category}
+                      </p>
+                      <h4 className="font-display font-bold uppercase text-base text-white mt-0.5">
+                        {project.title}
+                      </h4>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </section>
+  );
+}

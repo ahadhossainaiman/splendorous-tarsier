@@ -1,0 +1,11 @@
+# Dependencies
+node_modules
+
+# Production build
+dist
+dist-ssr
+*.local
+
+# Editor & OS files
+.DS_Store
+*.log
